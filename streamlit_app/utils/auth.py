@@ -8,7 +8,8 @@ from supabase import Client, create_client
 import os
 from dotenv import load_dotenv
 
-load_dotenv()
+_dotenv_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
+load_dotenv(dotenv_path=_dotenv_path)
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY", "")
@@ -16,6 +17,10 @@ SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY", "")
 
 @st.cache_resource
 def get_supabase() -> Client:
+    if not SUPABASE_URL or not SUPABASE_ANON_KEY:
+        raise RuntimeError(
+            "Missing Supabase env vars. Ensure SUPABASE_URL and SUPABASE_ANON_KEY are set in .env."
+        )
     return create_client(SUPABASE_URL, SUPABASE_ANON_KEY)
 
 
@@ -34,15 +39,26 @@ def login(email: str, password: str) -> tuple[bool, str]:
 
 
 def signup(email: str, password: str) -> tuple[bool, str]:
-    """Sign up with email/password. Returns (success, error_message)."""
+    """Sign up with email/password. Returns (success, message_or_error)."""
     try:
         res = get_supabase().auth.sign_up(
             {"email": email, "password": password}
         )
-        if res.user:
-            # Auto-login after signup
-            return login(email, password)
-        return False, "Signup failed. Please try again."
+        if not getattr(res, "user", None):
+            return False, "Signup failed. Please try again."
+
+        # If email confirmations are ON, Supabase creates the user but returns no session.
+        session = getattr(res, "session", None)
+        if session and getattr(session, "access_token", None):
+            st.session_state["access_token"] = session.access_token
+            st.session_state["user_id"] = res.user.id
+            st.session_state["user_email"] = res.user.email
+            return True, ""
+
+        return True, (
+            "Account created. Please check your email to confirm your address, "
+            "then come back and log in."
+        )
     except Exception as e:
         return False, str(e)
 

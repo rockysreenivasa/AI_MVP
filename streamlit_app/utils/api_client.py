@@ -11,7 +11,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 API_BASE = os.getenv("API_BASE_URL", "http://localhost:8000")
-TIMEOUT = 60.0  # seconds — generous for streaming
+TIMEOUT = 120.0  # seconds for non-stream requests
+STREAM_TIMEOUT = httpx.Timeout(connect=10.0, read=None, write=120.0, pool=120.0)
 
 
 def _headers() -> dict:
@@ -32,7 +33,8 @@ def stream_explanation(query: str, grade: int):
     Generator that yields text chunks from the streaming explanation endpoint.
     Use with st.write_stream().
     """
-    with httpx.Client(timeout=TIMEOUT) as client:
+    # Keep read timeout disabled for streamed responses from local OSS models.
+    with httpx.Client(timeout=STREAM_TIMEOUT) as client:
         with client.stream(
             "POST",
             f"{API_BASE}/api/explain",

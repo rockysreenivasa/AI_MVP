@@ -3,8 +3,10 @@ import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
 
 from streamlit_app.utils.auth import login, signup, is_logged_in, logout
+from streamlit_app.utils.ui import apply_theme
 
 st.set_page_config(page_title="MathMind AI — Login", page_icon="🔐", layout="centered")
+apply_theme()
 
 # Already logged in
 if is_logged_in():
@@ -15,8 +17,15 @@ if is_logged_in():
         st.rerun()
     st.stop()
 
-st.title("🔐 Login to MathMind AI")
-st.caption("Your personal AI math tutor — Grades 6–12")
+st.markdown(
+    """
+    <div class="mm-hero">
+        <h1>🔐 Login to MathMind AI</h1>
+        <p class="mm-subtle">Your personal AI math tutor for Grades 6-12</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 st.divider()
 
 tab_login, tab_signup = st.tabs(["Log In", "Sign Up"])
@@ -58,12 +67,20 @@ with tab_signup:
             st.error("Password must be at least 6 characters.")
         else:
             with st.spinner("Creating your account…"):
-                ok, err = signup(email_s, pass_s)
+                ok, msg = signup(email_s, pass_s)
             if ok:
                 # Store grade in session state — will be saved to profile by Tutor page
                 st.session_state["grade"] = grade_s
-                st.success("Account created! Welcome to MathMind AI 🎉")
-                st.page_link("pages/2_Tutor.py", label="▶️ Start Learning")
-                st.rerun()
+                st.success("Account created!")
+
+                # If signup returned a session, we can proceed immediately.
+                if is_logged_in():
+                    st.success("Welcome to MathMind AI 🎉 Redirecting…")
+                    st.page_link("pages/2_Tutor.py", label="▶️ Start Learning")
+                    st.rerun()
+
+                # Otherwise, Supabase likely requires email confirmation.
+                if msg:
+                    st.info(msg)
             else:
-                st.error(f"Signup failed: {err}")
+                st.error(f"Signup failed: {msg}")

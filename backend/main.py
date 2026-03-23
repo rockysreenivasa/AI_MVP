@@ -26,6 +26,16 @@ app.include_router(test.router)
 app.include_router(badges.router)
 
 
+# ── Root ───────────────────────────────────────────────────────────────────────
+@app.get("/", tags=["root"])
+async def root():
+    return {
+        "message": "MathMind AI API is running",
+        "health": "/api/health",
+        "docs": "/docs",
+    }
+
+
 # ── Health ─────────────────────────────────────────────────────────────────────
 @app.get("/api/health", tags=["health"])
 async def health():

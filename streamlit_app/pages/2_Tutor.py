@@ -5,8 +5,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
 from streamlit_app.utils.auth import require_login, get_token
 from streamlit_app.utils.state import init_tutor_state, reset_tutor, set_stage, get_stage
 from streamlit_app.utils import api_client
+from streamlit_app.utils.ui import apply_theme
 
 st.set_page_config(page_title="MathMind AI — Tutor", page_icon="🧮", layout="centered")
+apply_theme()
 require_login()
 init_tutor_state()
 
@@ -32,8 +34,15 @@ with st.sidebar:
     st.page_link("pages/3_Dashboard.py", label="📊 My Dashboard", use_container_width=True)
 
 # ── Header ─────────────────────────────────────────────────────────────────────
-st.title("🧮 Math Tutor")
-st.caption(f"Grade {grade} · Ask me any math question!")
+st.markdown(
+    f"""
+    <div class="mm-hero">
+        <h1>🧮 Math Tutor</h1>
+        <p class="mm-subtle">Grade {grade} · Ask me any math question</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 stage = get_stage()
 
@@ -41,7 +50,7 @@ stage = get_stage()
 # STAGE 1: ASK
 # ══════════════════════════════════════════════════════════════════════════════
 if stage == "ask":
-    st.markdown("### 💬 What would you like to learn?")
+    st.markdown('<div class="mm-section-title">💬 What would you like to learn?</div>', unsafe_allow_html=True)
 
     examples = [
         "How do I solve linear equations?",
@@ -55,6 +64,9 @@ if stage == "ask":
         with example_cols[i % 2]:
             if st.button(ex, use_container_width=True, key=f"ex_{i}"):
                 st.session_state["current_query"] = ex
+                st.session_state["current_topic"] = ex[:80]
+                set_stage("explain")
+                st.rerun()
 
     query = st.text_area(
         "Or type your own question:",
@@ -78,8 +90,15 @@ if stage == "ask":
 # ══════════════════════════════════════════════════════════════════════════════
 elif stage == "explain":
     query = st.session_state["current_query"]
-    st.markdown(f"### 📖 Explanation for Grade {grade}")
-    st.info(f"**Your question:** {query}")
+    st.markdown(f'<div class="mm-section-title">📖 Explanation for Grade {grade}</div>', unsafe_allow_html=True)
+    st.markdown(
+        f"""
+        <div class="mm-card">
+            <strong>Your question:</strong> {query}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     if not st.session_state.get("current_explanation"):
         with st.spinner("MathMind AI is thinking…"):
@@ -118,7 +137,7 @@ elif stage == "explain":
 # STAGE 3: PRACTICE PROBLEMS
 # ══════════════════════════════════════════════════════════════════════════════
 elif stage == "practice":
-    st.markdown("### ✏️ Practice Problems")
+    st.markdown('<div class="mm-section-title">✏️ Practice Problems</div>', unsafe_allow_html=True)
     st.caption("Try these problems to reinforce what you just learned.")
 
     if not st.session_state.get("practice_problems"):
@@ -168,7 +187,7 @@ elif stage == "practice":
 # STAGE 4: MINI-TEST
 # ══════════════════════════════════════════════════════════════════════════════
 elif stage == "test":
-    st.markdown("### 📋 Mini-Test")
+    st.markdown('<div class="mm-section-title">📋 Mini-Test</div>', unsafe_allow_html=True)
     st.caption("5 questions · Pass mark: 80% · You can retry if you don't pass!")
 
     if not st.session_state.get("test_questions"):
@@ -248,7 +267,7 @@ elif stage == "result":
     st.divider()
 
     # Show question-level feedback
-    st.markdown("### 📊 Question Breakdown")
+    st.markdown('<div class="mm-section-title">📊 Question Breakdown</div>', unsafe_allow_html=True)
     questions = st.session_state.get("test_questions", [])
     answers   = st.session_state.get("test_answers", {})
     for item in items:
@@ -269,7 +288,7 @@ elif stage == "result":
     new_badges = st.session_state.get("new_badges", [])
     if new_badges:
         st.divider()
-        st.markdown("### 🏆 New Badges Earned!")
+        st.markdown('<div class="mm-section-title">🏆 New Badges Earned!</div>', unsafe_allow_html=True)
         cols = st.columns(len(new_badges))
         for i, badge in enumerate(new_badges):
             with cols[i]:

@@ -5,15 +5,24 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
 from streamlit_app.utils.auth import require_login
 from streamlit_app.utils import api_client
 from streamlit_app.utils.auth import get_supabase, get_user_id
+from streamlit_app.utils.ui import apply_theme
 
 st.set_page_config(page_title="MathMind AI — Dashboard", page_icon="📊", layout="centered")
+apply_theme()
 require_login()
 
 email = st.session_state.get("user_email", "")
 user_id = get_user_id()
 
-st.title("📊 My Dashboard")
-st.caption(f"Welcome, **{email}**")
+st.markdown(
+    f"""
+    <div class="mm-hero">
+        <h1>📊 My Dashboard</h1>
+        <p class="mm-subtle">Welcome, {email}</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 st.divider()
 
 # ── Fetch data ─────────────────────────────────────────────────────────────────
@@ -77,15 +86,31 @@ passed      = sum(1 for r in results if r.get("passed"))
 avg_score   = (sum(r.get("score", 0) for r in results) // len(results)) if results else 0
 
 col1, col2, col3, col4 = st.columns(4)
-col1.metric("🔥 Streak",         f"{streak} days")
-col2.metric("📚 Sessions",       total_sess)
-col3.metric("✅ Tests Passed",   passed)
-col4.metric("📈 Avg Score",      f"{avg_score}%")
+with col1:
+    st.markdown(
+        f'<div class="mm-kpi"><div class="mm-kpi-title">🔥 Streak</div><div class="mm-kpi-value">{streak} days</div></div>',
+        unsafe_allow_html=True,
+    )
+with col2:
+    st.markdown(
+        f'<div class="mm-kpi"><div class="mm-kpi-title">📚 Sessions</div><div class="mm-kpi-value">{total_sess}</div></div>',
+        unsafe_allow_html=True,
+    )
+with col3:
+    st.markdown(
+        f'<div class="mm-kpi"><div class="mm-kpi-title">✅ Tests Passed</div><div class="mm-kpi-value">{passed}</div></div>',
+        unsafe_allow_html=True,
+    )
+with col4:
+    st.markdown(
+        f'<div class="mm-kpi"><div class="mm-kpi-title">📈 Avg Score</div><div class="mm-kpi-value">{avg_score}%</div></div>',
+        unsafe_allow_html=True,
+    )
 
 st.divider()
 
 # ── Badges ─────────────────────────────────────────────────────────────────────
-st.markdown("### 🏆 My Badges")
+st.markdown('<div class="mm-section-title">🏆 My Badges</div>', unsafe_allow_html=True)
 if badges:
     badge_cols = st.columns(min(len(badges), 5))
     for i, b in enumerate(badges):
@@ -97,11 +122,10 @@ if badges:
             earned_at = b.get("earned_at", "")[:10] if b.get("earned_at") else ""
             st.markdown(
                 f"""
-                <div style="text-align:center;padding:0.8rem;background:#f0f4ff;
-                border-radius:12px;margin-bottom:0.5rem;">
+                <div class="mm-card" style="text-align:center;padding:0.8rem;">
                     <div style="font-size:2rem">{emoji}</div>
-                    <div style="font-weight:600;font-size:0.85rem">{name}</div>
-                    <div style="font-size:0.75rem;color:#666">{earned_at}</div>
+                    <div class="mm-feature-title" style="font-size:0.85rem">{name}</div>
+                    <div class="mm-feature-text" style="font-size:0.75rem">{earned_at}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -112,7 +136,7 @@ else:
 st.divider()
 
 # ── Recent test results ────────────────────────────────────────────────────────
-st.markdown("### 📝 Recent Test Results")
+st.markdown('<div class="mm-section-title">📝 Recent Test Results</div>', unsafe_allow_html=True)
 if results:
     for r in results[:5]:
         topic   = (r.get("sessions") or {}).get("topic", "Unknown topic") if isinstance(r.get("sessions"), dict) else r.get("topic", "Unknown topic")
@@ -121,7 +145,12 @@ if results:
         date_   = str(r.get("created_at", ""))[:10]
         icon    = "✅" if passed_ else "❌"
         st.markdown(
-            f"{icon} **{topic[:60]}** — Score: **{score}%** · {date_}"
+            f"""
+            <div class="mm-card">
+                {icon} <strong>{topic[:60]}</strong> — Score: <strong>{score}%</strong> · {date_}
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
 else:
     st.info("No test results yet — start a session in the Tutor!")
@@ -129,13 +158,20 @@ else:
 st.divider()
 
 # ── Recent sessions ────────────────────────────────────────────────────────────
-st.markdown("### 💬 Recent Sessions")
+st.markdown('<div class="mm-section-title">💬 Recent Sessions</div>', unsafe_allow_html=True)
 if sessions:
     for s in sessions[:5]:
         topic = s.get("topic", "")[:80]
         grade = s.get("grade", "")
         date_ = str(s.get("created_at", ""))[:10]
-        st.markdown(f"📖 **{topic}** · Grade {grade} · {date_}")
+        st.markdown(
+            f"""
+            <div class="mm-card">
+                📖 <strong>{topic}</strong> · Grade {grade} · {date_}
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 else:
     st.info("No sessions yet — ask your first question in the Tutor!")
 
